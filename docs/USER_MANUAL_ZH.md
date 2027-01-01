@@ -1,6 +1,6 @@
 # OmniLocus 用户使用手册 (v1.0.0)
 
-**OmniLocus**（MIT 许可证）是一款面向原核生物基因组及宏基因组组装基因组（MAGs）的统一、高通量 C++20/OpenMP 多基因功能位点检测引擎。该引擎基于单一的两阶段 SIMD/GPU 加速 profile-HMM 扫描内核（`libhmmer`/`libeasel`），结合基于必要集的严格无损两阶段剪枝与 `.olhmm` 二进制缓存，原生支持 antiSMASH、gutSMASH、DefenseFinder 与 MacSyFinder 规则语法。
+**OmniLocus**（MIT 许可证）是一款面向原核生物基因组及宏基因组组装基因组（MAGs）的统一、高通量 C++20/OpenMP 功能基因座检测引擎。该引擎基于单一的两阶段 SIMD/GPU 加速 profile HMM 扫描内核（`libhmmer`/`libeasel`），结合基于必要集的严格无损两阶段剪枝与 `.olhmm` 二进制缓存，原生支持 antiSMASH、gutSMASH、DefenseFinder 与 MacSyFinder 规则语法。
 
 ---
 
@@ -20,7 +20,7 @@
 
 ### 1.1 核心架构概览
 
-OmniLocus 将 7 类原核生物功能基因位点检测系统整合至单一可执行文件中，运行流程包含四个阶段：
+OmniLocus 将 7 类原核生物功能基因座检测系统整合至单一可执行文件中，运行流程包含四个阶段：
 
 1. **多格式输入与 ORF 预测**：支持单文件或目录级批量输入，兼容核酸 FASTA（`.fna`、`.fa`、`.fasta`，支持 `.gz` 压缩）、GenBank（`.gbk`、`.gbff`，支持 `.gz`）以及预计算蛋白质 FASTA（`.faa`，支持 `.gz`）。当输入为未配对蛋白文件的核酸 FASTA 时，程序自动按 contig 并行调用 Prodigal 预测 ORF。
 2. **基于必要集的严格无损两阶段剪枝**：启动时自动解析各系统规则语法，将 HMM 模型划分为**锚点模型集（一级必要集）**与**延迟模型集（二级集合）**。对于不含锚点命中信号的 contig，直接跳过二级模型扫描，在不改变任何规则判定结果的前提下显著减少计算量。
@@ -157,7 +157,7 @@ docker run --rm \
 | `test_cli_config` | 命令行参数解析、系统别名展开与分系统覆盖规则 |
 | `test_edge_io_cli` | 异常输入文件、缺失路径、非法数值区间等边界错误处理 |
 | `test_edge_scanner` | 空 contig、短序列及两级扫描器边界条件 |
-| `test_edge_rules` | 环状基因组跨原点位点、退化规则及重叠边界处理 |
+| `test_edge_rules` | 环状基因组跨原点基因座、退化规则及重叠边界处理 |
 | `test_backend_config` | 计算后端（`cpu`、`cuda`、`auto`）及 GPU 参数合法性校验 |
 | `test_features` | 流式批处理分块、`.olhmm` 缓存、自定义 MacSyFinder 与区域注释 |
 
@@ -416,7 +416,7 @@ omnilocus \
 
 ### 5.7 扩展自定义 HMMER 规则的三种方式
 
-OmniLocus 支持按需扩展自定义功能位点规则，提供从零代码模型包到 C++ 自定义规则方言的三种途径。
+OmniLocus 支持按需扩展自定义功能基因座规则，提供从零代码模型包到 C++ 自定义规则方言的三种途径。
 
 #### 方式一：零代码集成自定义 MacSyFinder XML 与 HMM 模型（`--custom-macsy`）
 
@@ -523,7 +523,7 @@ public:
 | `annotations` | object | 区域注释开关：`{"smcogs": bool, "resfam": bool}`。 |
 | `num_genomes` | integer | 处理的基因组总数。 |
 | `total_cds` | integer | 处理的 CDS 总数。 |
-| `total_detected` | integer | 全部系统检出的位点总数。 |
+| `total_detected` | integer | 全部系统检出的基因座总数。 |
 | `orf_time_s` | number | ORF 读取或 Prodigal 预测总耗时（秒）。 |
 | `total_time_s` | number | 端到端总墙钟耗时（秒）。 |
 | `systems` | array | 分系统统计数组，包含 `id`、`rules`、`total_hmms`、`tier1_hmms`、`total_cds`、`tier2_pairs`、`tier2_pct`、`detected`、`cache_hit`、`hmm_load_s`、`tier1_s`、`tier2_s`、`rules_s`、`write_s`、`annot_s`、`sys_total_s`。 |
@@ -535,12 +535,12 @@ public:
 
 ### 6.4 分系统 `regions.tsv`
 
-默认输出格式（`tsv`）。坐标采用 0-based 半开区间（`[start, end)`）；对于环状 contig 上跨越原点的位点，`length` 自动按跨原点真实长度计算。
+默认输出格式（`tsv`）。坐标采用 0-based 半开区间（`[start, end)`）；对于环状 contig 上跨越原点的基因座，`length` 自动按跨原点真实长度计算。
 
 | 列名 | 说明 |
 | :--- | :--- |
 | `contig` | Contig 或复制子名称。 |
-| `region_id` | 该 contig 内 1-based 位点编号（`region1`、`region2` 等）。 |
+| `region_id` | 该 contig 内 1-based 基因座编号（`region1`、`region2` 等）。 |
 | `start` | 0-based 起始坐标（bp）。 |
 | `end` | 0-based 结束坐标（不含，bp）。 |
 | `length` | 区域长度（bp）。 |
@@ -557,7 +557,7 @@ contig_1	omnilocus	region	12001	48500	.	+	.	ID=contig_1_region1;product=NRPS,T1P
 
 ### 6.6 分系统 `regions.jsonl`
 
-默认输出格式（`jsonl`）。每行对应一个检出位点的 JSON 对象：
+默认输出格式（`jsonl`）。每行对应一个检出基因座的 JSON 对象：
 
 ```json
 {"contig":"contig_1","region_id":"region1","start":12000,"end":48500,"products":["NRPS","T1PKS"]}
