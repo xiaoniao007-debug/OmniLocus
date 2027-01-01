@@ -1,0 +1,7 @@
+build/
+build_*/
+*.o
+*.olhmm
+*.olhmm.keys
+*.tmp
+.DS_Store
